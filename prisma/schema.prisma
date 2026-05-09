@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(COMMUNITY_MEMBER)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  
+  issues          Issue[]   @relation("UserIssues")
+  assignedIssues  Issue[]   @relation("AssignedIssues")
+  comments        Comment[]
+}
+
+model Issue {
+  id          Int         @id @default(autoincrement())
+  description String
+  category    Category
+  location    String
+  photoUrl    String?
+  status      Status      @default(PENDING)
+  createdAt   DateTime    @default(now())
+  completionPhotoUrl String?
+  resolvedAt  DateTime?
+  
+  userId       Int
+  user         User        @relation("UserIssues", fields: [userId], references: [id])
+  
+  assignedTo   Int?
+  assignedWorker User?     @relation("AssignedIssues", fields: [assignedTo], references: [id])
+  
+  comments     Comment[]
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  content   String
+  createdAt DateTime @default(now())
+  
+  issueId   Int
+  issue     Issue    @relation(fields: [issueId], references: [id])
+  
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+enum Role {
+  COMMUNITY_MEMBER
+  FACILITY_MANAGER
+  WORKER
+  ADMIN
+}
+
+enum Category {
+  ELECTRICAL
+  PLUMBING
+  CLEANING
+  FURNITURE
+  HVAC
+  OTHER
+}
+
+enum Status {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+}
